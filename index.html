@@ -35,7 +35,7 @@ p {
 }
 
 input[type="text"] {
-    width: 280px;
+    width: 300px;
     max-width: 90%;
     padding: 12px;
     border-radius: 20px;
@@ -44,6 +44,7 @@ input[type="text"] {
     color: white;
     outline: none;
     margin-bottom: 12px;
+    font-size: 15px;
 }
 
 input[type="file"] {
@@ -138,6 +139,8 @@ const ctx = canvas.getContext("2d");
 
 const upload = document.getElementById("upload");
 const gallery = document.getElementById("gallery");
+const customLetters = document.getElementById("customLetters");
+const playButton = document.getElementById("play");
 
 const particles = [];
 
@@ -162,10 +165,13 @@ function loadImage(file) {
     const img = new Image();
 
     img.onload = () => {
-
         addImage(img);
-
         URL.revokeObjectURL(url);
+    };
+
+    img.onerror = () => {
+        URL.revokeObjectURL(url);
+        alert("Could not load this image.");
     };
 
     img.src = url;
@@ -227,8 +233,9 @@ function createPortrait() {
         return;
     }
 
-    const letters =
-        document.getElementById("customLetters").value.trim() || "evaishk";
+    const letters = Array.from(
+        customLetters.value.trim() || "evaishk"
+    );
 
     particles.length = 0;
 
@@ -240,15 +247,25 @@ function createPortrait() {
         maxH / selectedImage.height
     );
 
-    const w = Math.max(1, Math.round(selectedImage.width * scale));
-    const h = Math.max(1, Math.round(selectedImage.height * scale));
+    const w = Math.max(
+        1,
+        Math.round(selectedImage.width * scale)
+    );
+
+    const h = Math.max(
+        1,
+        Math.round(selectedImage.height * scale)
+    );
 
     sample.width = w;
     sample.height = h;
 
     sampleCtx.clearRect(0, 0, w, h);
 
-    sampleCtx.drawImage(selectedImage, 0, 0, w, h);
+    sampleCtx.drawImage(
+        selectedImage,
+        0, 0, w, h
+    );
 
     const pixels = sampleCtx.getImageData(
         0, 0, w, h
@@ -293,10 +310,12 @@ function createPortrait() {
             });
 
         }
+
     }
 
     animationFrame = 0;
     running = true;
+
 }
 
 
@@ -354,11 +373,7 @@ function animate() {
 
 // Create animation button
 
-document.getElementById("play").onclick = () => {
-
-    createPortrait();
-
-};
+playButton.addEventListener("click", createPortrait);
 
 
 // Start animation
