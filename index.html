@@ -4,10 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Animated ASCII Portrait</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -22,23 +25,45 @@ h1 {
     letter-spacing: 2px;
 }
 
-p { color: #aaa; }
-
-.controls {
-    margin: 20px;
+p {
+    color: #aaa;
 }
 
-input { max-width: 90%; }
+.controls {
+    margin: 20px auto;
+    padding: 10px;
+}
+
+input[type="text"] {
+    width: 280px;
+    max-width: 90%;
+    padding: 12px;
+    border-radius: 20px;
+    border: 1px solid #e8a4c8;
+    background: #222;
+    color: white;
+    outline: none;
+    margin-bottom: 12px;
+}
+
+input[type="file"] {
+    max-width: 90%;
+    margin: 10px;
+}
 
 button {
     background: #e8a4c8;
     color: #17121a;
     border: none;
-    padding: 10px 20px;
+    padding: 11px 22px;
     margin: 8px;
     border-radius: 20px;
     cursor: pointer;
     font-weight: bold;
+}
+
+button:hover {
+    background: white;
 }
 
 #gallery {
@@ -58,7 +83,9 @@ button {
     cursor: pointer;
 }
 
-.thumb.active { border-color: #e8a4c8; }
+.thumb.active {
+    border-color: #e8a4c8;
+}
 
 canvas {
     display: block;
@@ -73,12 +100,31 @@ canvas {
 <body>
 
 <h1>Animated ASCII Portrait</h1>
-<p>Made with love using EVAISHK letters</p>
+
+<p>Create your own animated portrait!</p>
 
 <div class="controls">
-    <input type="file" id="upload" accept="image/*" multiple>
+
+    <input
+        type="text"
+        id="customLetters"
+        value="evaishk"
+        placeholder="Enter your letters or name"
+    >
+
     <br>
-    <button id="play">Replay Animation</button>
+
+    <input
+        type="file"
+        id="upload"
+        accept="image/*"
+        multiple
+    >
+
+    <br>
+
+    <button id="play">Create Animation</button>
+
 </div>
 
 <div id="gallery"></div>
@@ -86,66 +132,103 @@ canvas {
 <canvas id="canvas" width="900" height="650"></canvas>
 
 <script>
+
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
+
 const upload = document.getElementById("upload");
 const gallery = document.getElementById("gallery");
 
-const letters = "evaishk";
 const particles = [];
 
 let selectedImage = null;
 let animationFrame = 0;
-let scatterStart = 0;
 let running = false;
 
 const sample = document.createElement("canvas");
+
 const sampleCtx = sample.getContext("2d", {
     willReadFrequently: true
 });
 
+
+// Upload images
+
 function loadImage(file) {
+
+    if (!file.type.startsWith("image/")) return;
+
     const url = URL.createObjectURL(file);
     const img = new Image();
 
     img.onload = () => {
+
         addImage(img);
+
         URL.revokeObjectURL(url);
     };
 
     img.src = url;
 }
 
+
+// Add image thumbnail
+
 function addImage(img) {
+
     const thumb = document.createElement("img");
+
     thumb.src = img.src;
     thumb.className = "thumb";
 
-    thumb.onclick = () => selectImage(img, thumb);
+    thumb.onclick = () => {
+        selectImage(img, thumb);
+    };
 
     gallery.appendChild(thumb);
 
-    if (!selectedImage) selectImage(img, thumb);
+    if (!selectedImage) {
+        selectImage(img, thumb);
+    }
 }
 
+
+// Select image
+
 function selectImage(img, thumb) {
+
     selectedImage = img;
 
     document.querySelectorAll(".thumb").forEach(t => {
         t.classList.remove("active");
     });
 
-    if (thumb) thumb.classList.add("active");
+    thumb.classList.add("active");
 
     createPortrait();
 }
 
+
+// Upload multiple images
+
 upload.addEventListener("change", event => {
+
     [...event.target.files].forEach(loadImage);
+
 });
 
+
+// Create portrait
+
 function createPortrait() {
-    if (!selectedImage) return;
+
+    if (!selectedImage) {
+        alert("Please upload an image first!");
+        return;
+    }
+
+    const letters =
+        document.getElementById("customLetters").value.trim() || "evaishk";
 
     particles.length = 0;
 
@@ -157,15 +240,19 @@ function createPortrait() {
         maxH / selectedImage.height
     );
 
-    const w = Math.round(selectedImage.width * scale);
-    const h = Math.round(selectedImage.height * scale);
+    const w = Math.max(1, Math.round(selectedImage.width * scale));
+    const h = Math.max(1, Math.round(selectedImage.height * scale));
 
     sample.width = w;
     sample.height = h;
 
+    sampleCtx.clearRect(0, 0, w, h);
+
     sampleCtx.drawImage(selectedImage, 0, 0, w, h);
 
-    const pixels = sampleCtx.getImageData(0, 0, w, h).data;
+    const pixels = sampleCtx.getImageData(
+        0, 0, w, h
+    ).data;
 
     const offsetX = (canvas.width - w) / 2;
     const offsetY = (canvas.height - h) / 2;
@@ -173,11 +260,12 @@ function createPortrait() {
     const gap = 5;
 
     for (let y = 0; y < h; y += gap) {
-        for (let x = 0; x < w; x += gap) {
-            const i = (y * w + x) * 4;
-            const alpha = pixels[i + 3];
 
-            if (alpha < 100) continue;
+        for (let x = 0; x < w; x += gap) {
+
+            const i = (y * w + x) * 4;
+
+            if (pixels[i + 3] < 100) continue;
 
             const r = pixels[i];
             const g = pixels[i + 1];
@@ -186,62 +274,97 @@ function createPortrait() {
             const color = `rgb(${r},${g},${b})`;
 
             particles.push({
-                x: offsetX + x,
-                y: offsetY + y,
+
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+
                 targetX: offsetX + x,
                 targetY: offsetY + y,
-                color,
-                letter: letters[Math.floor(Math.random() * letters.length)],
-                speedX: (Math.random() - 0.5) * 7,
-                speedY: (Math.random() - 0.5) * 7
+
+                color: color,
+
+                letter: letters[
+                    Math.floor(Math.random() * letters.length)
+                ],
+
+                speedX: (Math.random() - 0.5) * 8,
+                speedY: (Math.random() - 0.5) * 8
+
             });
+
         }
     }
 
     animationFrame = 0;
     running = true;
-    scatterStart = 0;
 }
 
+
+// Animation
+
 function animate() {
+
     requestAnimationFrame(animate);
 
     ctx.fillStyle = "#101014";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillRect(
+        0, 0, canvas.width, canvas.height
+    );
 
     if (!particles.length || !running) return;
 
     animationFrame++;
 
     const cycle = animationFrame % 500;
+
     const scatter = cycle > 180 && cycle < 320;
 
     particles.forEach(p => {
+
         if (scatter) {
+
             p.x += p.speedX;
             p.y += p.speedY;
 
             p.speedX *= 0.985;
             p.speedY *= 0.985;
+
         } else {
+
             p.x += (p.targetX - p.x) * 0.075;
             p.y += (p.targetY - p.y) * 0.075;
 
-            p.speedX = (Math.random() - 0.5) * 7;
-            p.speedY = (Math.random() - 0.5) * 7;
         }
 
         ctx.fillStyle = p.color;
+
         ctx.font = "bold 8px monospace";
-        ctx.fillText(p.letter, p.x, p.y);
+
+        ctx.fillText(
+            p.letter,
+            p.x,
+            p.y
+        );
+
     });
+
 }
 
+
+// Create animation button
+
 document.getElementById("play").onclick = () => {
-    if (selectedImage) createPortrait();
+
+    createPortrait();
+
 };
 
+
+// Start animation
+
 animate();
+
 </script>
 
 </body>
